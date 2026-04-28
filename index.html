@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Routine Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --bg:      #0a0a0f;
+  --card:    #111118;
+  --card2:   #13131c;
+  --border:  #1e1e2e;
+  --border2: #252535;
+  --accent1: #f5c542;
+  --accent2: #ff6b6b;
+  --accent3: #4ecdc4;
+  --accent4: #a78bfa;
+  --accent5: #fb923c;
+  --green:   #34d399;
+  --pink:    #f472b6;
+  --yellow:  #facc15;
+  --text:    #e8e8f0;
+  --text2:   #b0b0c8;
+  --muted:   #6b6b80;
+  --radius:  14px;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  padding: 1.5rem 1rem 4rem;
+  background-image:
+    radial-gradient(ellipse 70% 45% at 5% 0%,   rgba(167,139,250,0.09) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 35% at 95% 100%, rgba(245,197,66,0.07)  0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 50% 50%,  rgba(78,205,196,0.03)  0%, transparent 70%);
+}
+
+/* FOCUS MODE */
+body.focus-mode .block:not(.focus-active),
+body.focus-mode .section-label,
+body.focus-mode .summary,
+body.focus-mode .quote-section,
+body.focus-mode footer,
+body.focus-mode .stats-row { opacity:0; pointer-events:none; height:0; overflow:hidden; padding:0; margin:0; }
+body.focus-mode .focus-btn { background:rgba(255,107,107,0.12); color:var(--accent2); border-color:rgba(255,107,107,0.3); }
+body.focus-mode .block.focus-active .card { box-shadow: 0 0 0 2px var(--clr), 0 0 40px color-mix(in srgb, var(--clr) 22%, transparent); }
+
+.wrapper { max-width: 560px; margin: 0 auto; }
+
+/* HEADER */
+header { text-align:center; margin-bottom:2rem; animation:fadeDown 0.6s ease both; }
+.day-label { font-family:'DM Mono',monospace; font-size:0.68rem; letter-spacing:0.28em; color:var(--accent1); text-transform:uppercase; margin-bottom:0.3rem; }
+#live-date { font-family:'DM Mono',monospace; font-size:0.6rem; color:var(--muted); letter-spacing:0.14em; margin-bottom:0.5rem; }
+h1 { font-family:'Bebas Neue',sans-serif; font-size:clamp(3rem,12vw,5rem); letter-spacing:0.04em; line-height:0.9; background:linear-gradient(135deg,#fff 30%,var(--accent4) 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.subtitle { font-size:0.8rem; color:var(--muted); margin-top:0.5rem; font-weight:300; }
+.header-btns { display:flex; gap:0.6rem; justify-content:center; margin-top:1rem; flex-wrap:wrap; }
+.header-btns button { font-family:'DM Mono',monospace; font-size:0.62rem; letter-spacing:0.12em; text-transform:uppercase; background:rgba(255,255,255,0.04); color:var(--text2); border:1px solid var(--border2); border-radius:30px; padding:0.4rem 0.9rem; cursor:pointer; transition:all 0.2s ease; }
+.header-btns button:hover { background:rgba(255,255,255,0.09); color:var(--text); }
+.reset-btn:hover { color:var(--accent2) !important; border-color:rgba(255,107,107,0.4) !important; }
+
+/* STATS ROW */
+.stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:0.6rem; margin-bottom:1.2rem; animation:fadeUp 0.5s 0.1s ease both; }
+.stat-card { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:0.9rem 0.75rem; text-align:center; transition:border-color 0.2s; }
+.stat-card:hover { border-color:var(--border2); }
+.stat-val { font-family:'Bebas Neue',sans-serif; font-size:1.9rem; letter-spacing:0.05em; line-height:1; margin-bottom:0.25rem; }
+.stat-val.score-val { color:var(--accent3); }
+.stat-val.streak-val { color:var(--accent1); }
+.stat-val.done-val { color:var(--accent4); }
+.stat-label { font-family:'DM Mono',monospace; font-size:0.56rem; letter-spacing:0.15em; color:var(--muted); text-transform:uppercase; }
+
+/* PROGRESS BAR */
+.progress-wrap { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:0.9rem 1rem; margin-bottom:1.2rem; animation:fadeUp 0.5s 0.15s ease both; }
+.progress-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem; }
+.progress-title { font-family:'DM Mono',monospace; font-size:0.62rem; letter-spacing:0.15em; color:var(--muted); text-transform:uppercase; }
+.progress-pct { font-family:'DM Mono',monospace; font-size:0.75rem; color:var(--accent3); font-weight:500; }
+.progress-track { width:100%; height:6px; background:rgba(255,255,255,0.06); border-radius:99px; overflow:hidden; }
+.progress-fill { height:100%; border-radius:99px; background:linear-gradient(90deg,var(--accent4),var(--accent3)); transition:width 0.6s cubic-bezier(0.34,1.56,0.64,1); box-shadow:0 0 12px rgba(78,205,196,0.4); width:0%; }
+
+/* QUOTE */
+.quote-section { background:var(--card); border:1px solid var(--border); border-left:3px solid var(--accent4); border-radius:var(--radius); padding:0.9rem 1rem; margin-bottom:1.2rem; animation:fadeUp 0.5s 0.2s ease both; cursor:pointer; transition:border-color 0.2s,transform 0.2s; position:relative; overflow:hidden; }
+.quote-section:hover { transform:translateX(3px); }
+.quote-text { font-size:0.82rem; color:var(--text2); font-style:italic; font-weight:300; line-height:1.6; transition:opacity 0.3s ease; }
+.quote-author { font-family:'DM Mono',monospace; font-size:0.6rem; color:var(--accent4); letter-spacing:0.1em; margin-top:0.35rem; transition:opacity 0.3s ease; }
+.quote-hint { font-family:'DM Mono',monospace; font-size:0.55rem; color:var(--muted); position:absolute; bottom:0.5rem; right:0.75rem; opacity:0.4; }
+
+/* SECTION LABELS */
+.section-label { font-family:'DM Mono',monospace; font-size:0.58rem; letter-spacing:0.22em; color:var(--muted); text-transform:uppercase; margin:1.4rem 0 0.4rem 80px; opacity:0.55; }
+
+/* TIMELINE */
+.timeline { display:flex; flex-direction:column; position:relative; }
+.timeline::before { content:''; position:absolute; left:68px; top:0; bottom:0; width:1px; background:linear-gradient(to bottom,transparent,var(--border) 8%,var(--border) 92%,transparent); }
+
+/* BLOCK */
+.block { display:flex; gap:1rem; align-items:flex-start; padding:0.6rem 0; animation:fadeUp 0.5s ease both; transition:opacity 0.3s ease; }
+.block:nth-child(1){animation-delay:.05s}.block:nth-child(2){animation-delay:.10s}.block:nth-child(3){animation-delay:.15s}
+.block:nth-child(4){animation-delay:.20s}.block:nth-child(5){animation-delay:.25s}.block:nth-child(6){animation-delay:.30s}
+.block:nth-child(7){animation-delay:.35s}.block:nth-child(8){animation-delay:.40s}.block:nth-child(9){animation-delay:.45s}
+.block:nth-child(10){animation-delay:.50s}.block:nth-child(11){animation-delay:.55s}
+
+.time-col { width:56px; flex-shrink:0; text-align:right; padding-top:0.9rem; }
+.time-text { font-family:'DM Mono',monospace; font-size:0.6rem; color:var(--muted); line-height:1.35; }
+.dot-col { width:24px; flex-shrink:0; display:flex; align-items:flex-start; justify-content:center; padding-top:1.05rem; position:relative; z-index:1; }
+.dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; transition:transform 0.3s ease,box-shadow 0.3s ease; }
+
+/* CARD */
+.card { flex:1; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:0.85rem 1rem; position:relative; overflow:hidden; transition:transform 0.2s ease,border-color 0.25s ease,box-shadow 0.25s ease,background 0.25s ease; }
+.card:hover { transform:translateX(3px); }
+.card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; border-radius:3px 0 0 3px; background:var(--clr); }
+
+.block.done .card { background:color-mix(in srgb,var(--clr) 5%,var(--card)); border-color:color-mix(in srgb,var(--clr) 25%,var(--border)); }
+.block.done .activity-name { text-decoration:line-through; opacity:0.5; }
+.block.done .dot { box-shadow:0 0 10px var(--clr),0 0 20px color-mix(in srgb,var(--clr) 40%,transparent); transform:scale(1.2); }
+.block.done .card::after { content:'✓'; position:absolute; right:0.75rem; top:0.7rem; font-size:0.75rem; color:var(--clr); opacity:0.7; font-weight:600; }
+
+.card-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:0.2rem; gap:0.5rem; }
+.card-top-left { display:flex; align-items:center; gap:0.5rem; flex:1; min-width:0; }
+.activity-name { font-weight:500; font-size:0.88rem; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:opacity 0.2s,text-decoration 0.2s; }
+.tag { font-family:'DM Mono',monospace; font-size:0.56rem; letter-spacing:0.1em; padding:0.15rem 0.45rem; border-radius:20px; text-transform:uppercase; flex-shrink:0; }
+.duration { font-size:0.7rem; color:var(--muted); font-weight:300; margin-bottom:0.3rem; }
+.tip { font-size:0.72rem; color:var(--muted); line-height:1.55; font-weight:300; }
+.tip strong { color:#9ca3af; font-weight:500; }
+
+/* CHECKBOX */
+.task-cb { appearance:none; -webkit-appearance:none; width:18px; height:18px; border:1.5px solid color-mix(in srgb,var(--clr) 50%,var(--border)); border-radius:5px; background:transparent; cursor:pointer; position:relative; transition:background 0.2s,border-color 0.2s,transform 0.15s; flex-shrink:0; }
+.task-cb:hover { transform:scale(1.1); border-color:var(--clr); }
+.task-cb:checked { background:var(--clr); border-color:var(--clr); }
+.task-cb:checked::after { content:''; position:absolute; left:4px; top:1px; width:5px; height:9px; border:2px solid #000; border-top:none; border-left:none; transform:rotate(45deg); }
+
+/* CARD ACTIONS */
+.card-actions { display:flex; align-items:center; gap:0.5rem; margin-top:0.6rem; flex-wrap:wrap; }
+.timer-btn { font-family:'DM Mono',monospace; font-size:0.58rem; letter-spacing:0.08em; background:rgba(255,255,255,0.04); color:var(--muted); border:1px solid var(--border2); border-radius:20px; padding:0.25rem 0.65rem; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:0.3rem; }
+.timer-btn:hover { background:rgba(255,255,255,0.08); color:var(--text); }
+.timer-btn.running { background:color-mix(in srgb,var(--clr) 12%,transparent); color:var(--clr); border-color:color-mix(in srgb,var(--clr) 30%,transparent); }
+.timer-display { font-family:'DM Mono',monospace; font-size:0.7rem; color:var(--clr); font-weight:500; display:none; min-width:3.8rem; }
+.timer-display.visible { display:inline; }
+.focus-this-btn { font-family:'DM Mono',monospace; font-size:0.56rem; letter-spacing:0.08em; background:transparent; color:var(--muted); border:1px solid var(--border); border-radius:20px; padding:0.22rem 0.55rem; cursor:pointer; transition:all 0.2s; margin-left:auto; }
+.focus-this-btn:hover { color:var(--clr); border-color:color-mix(in srgb,var(--clr) 40%,var(--border)); }
+
+/* NOTES */
+.notes-area { width:100%; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:8px; color:var(--text2); font-family:'DM Sans',sans-serif; font-size:0.72rem; font-weight:300; padding:0.5rem 0.7rem; resize:none; min-height:36px; max-height:120px; overflow:hidden; margin-top:0.5rem; transition:border-color 0.2s,background 0.2s; line-height:1.5; }
+.notes-area::placeholder { color:var(--muted); opacity:0.6; }
+.notes-area:focus { outline:none; border-color:color-mix(in srgb,var(--clr) 35%,var(--border)); background:rgba(255,255,255,0.05); }
+
+/* COLOR THEMES */
+.c-morning  { --clr: var(--accent1); }
+.c-work     { --clr: var(--accent3); }
+.c-rest     { --clr: var(--accent2); }
+.c-accounts { --clr: var(--accent5); }
+.c-game     { --clr: var(--green);   }
+.c-exercise { --clr: var(--pink);    }
+.c-mgmt     { --clr: var(--accent4); }
+.c-fun      { --clr: var(--yellow);  }
+.c-stats    { --clr: var(--accent3); }
+.c-wind     { --clr: var(--muted);   }
+
+.card { border-left-color: var(--clr) !important; }
+.dot  { background:var(--clr); box-shadow:0 0 6px var(--clr); }
+.tag  { background:color-mix(in srgb,var(--clr) 14%,transparent); color:var(--clr); border:1px solid color-mix(in srgb,var(--clr) 28%,transparent); }
+.card:hover { border-color:color-mix(in srgb,var(--clr) 38%,var(--border)); }
+
+/* SUMMARY */
+.summary { margin-top:2rem; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:1.25rem; animation:fadeUp 0.5s 0.65s ease both; }
+.summary h3 { font-family:'Bebas Neue',sans-serif; font-size:1.35rem; letter-spacing:0.08em; color:var(--accent4); margin-bottom:0.9rem; }
+.advice-list { display:flex; flex-direction:column; gap:0.55rem; list-style:none; }
+.advice-list li { font-size:0.78rem; color:#9ca3af; padding-left:1.2rem; position:relative; line-height:1.6; }
+.advice-list li::before { content:'→'; position:absolute; left:0; color:var(--accent4); font-size:0.72rem; }
+.advice-list li strong { color:var(--text); }
+
+footer { text-align:center; margin-top:2rem; font-size:0.65rem; color:var(--muted); font-family:'DM Mono',monospace; opacity:0.45; animation:fadeUp 0.5s 0.75s ease both; }
+
+/* ANIMATIONS */
+@keyframes fadeDown { from{opacity:0;transform:translateY(-14px)} to{opacity:1;transform:translateY(0)} }
+@keyframes fadeUp   { from{opacity:0;transform:translateY(10px)}  to{opacity:1;transform:translateY(0)} }
+@keyframes pulse    { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.timer-btn.running .timer-icon { animation:pulse 1.2s ease infinite; }
+
+/* TOAST */
+#toast { position:fixed; bottom:1.5rem; left:50%; transform:translateX(-50%) translateY(60px); background:var(--card2); border:1px solid var(--border2); border-radius:30px; padding:0.55rem 1.2rem; font-family:'DM Mono',monospace; font-size:0.65rem; color:var(--text2); letter-spacing:0.08em; z-index:999; opacity:0; transition:transform 0.35s cubic-bezier(0.34,1.56,0.64,1),opacity 0.3s ease; pointer-events:none; white-space:nowrap; }
+#toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* MOBILE */
+@media (max-width:420px) {
+  .stats-row { gap:0.4rem; }
+  .stat-val { font-size:1.5rem; }
+  .stat-label { font-size:0.5rem; }
+  .timeline::before { left:60px; }
+  .time-col { width:48px; }
+  .section-label { margin-left:72px; }
+  .card { padding:0.75rem 0.85rem; }
+}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<header>
+  <div class="day-label">Your Daily Blueprint</div>
+  <div id="live-date"></div>
+  <h1>DAILY<br>ROUTINE</h1>
+  <div class="subtitle">11 AM → 3 AM &middot; Structured chaos, optimized</div>
+  <div class="header-btns">
+    <button class="focus-btn" onclick="toggleFocusMode()">&#8857; Focus Mode</button>
+    <button class="reset-btn" onclick="resetAll()">&#8635; Reset Day</button>
+  </div>
+</header>
+
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-val score-val" id="score-val">0%</div>
+    <div class="stat-label">Productivity</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val streak-val" id="streak-val">0 &#128293;</div>
+    <div class="stat-label">Day Streak</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val done-val" id="done-val">0/10</div>
+    <div class="stat-label">Completed</div>
+  </div>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-top">
+    <span class="progress-title">Daily Progress</span>
+    <span class="progress-pct" id="progress-pct">0% Complete</span>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+</div>
+
+<div class="quote-section" onclick="nextQuote()" title="Tap for next quote">
+  <div class="quote-text" id="quote-text"></div>
+  <div class="quote-author" id="quote-author"></div>
+  <div class="quote-hint">tap for next</div>
+</div>
+
+<div class="section-label">Morning</div>
+<div class="timeline">
+
+  <div class="block c-morning" data-id="morning">
+    <div class="time-col"><div class="time-text">11:00<br>AM</div></div>
+    <div class="dot-col"><div class="dot"></div></div>
+    <div class="card">
+      <div class="card-top">
+        <div class="card-top-left">
+          <input type="checkbox" class="task-cb" onchange="toggleDone(this)">
+          <span class="activity-name">&#9728;&#65039; Wake Up + Morning Ritual</span>
+        </div>
+        <span class="tag">1 hr</span>
+        <button class="focus-this-btn" onclick="focusThis(this)">Focus</button>
+      </div>
+      <div class="duration">11:00 AM &ndash; 12:00 PM</div>
+      <div class="tip"><strong>Added:</strong> No phone first 10 mins. Drink water, freshen up, light stretch. Sets the tone for everything.</div>
+      <div class="card-actions">
+        <button class="timer-btn" onclick="toggleTimer(this)"><span class="timer-icon">&#9654;</span> Start</button>
+        <span class="timer-display"></span>
+      </div>
+      <textarea class="notes-area" placeholder="Add notes..." oninput="autoResize(this);saveNote(this)" data-key="note-morning"></textarea>
+    </div>
+  </div>
+
+  <div class="section-label">Focus</div>
+
+  <div class="block c-work" data-id="work">
+    <div class="time-col"><div class="time-text">12:00<br>PM</div></div>
+    <div class="dot-col"><div class="dot"></div></div>
+    <div class="card">
+      <div class="card-top">
+        <div class="card-top-left">
+          <input type="checkbox" class="task-cb" onchange="toggleDone(this)">
+          <span class="activity-name">&#9000;&#65039; Typing / Work</span>
+        </div>
+        <span class="tag">1 hr</span>
+        <button class="focus-this-btn" onclick="focusThis(this)">Focus</button>
+      </div>
+      <div class="duration">12:00 PM &ndash; 1:00 PM</div>
+      <div class="tip">Deep focus block. Silence notifs, use Pomodoro if needed.</div>
+      <div class="card-actions">
+        <button class="timer-btn" onclick="toggleTimer(this)"><span class="timer-icon">&#9654;</span> Start</button>
+        <span class="timer-display"></span>
+      </div>
+      <textarea class="notes-area" placeholder="Add notes..." oninput="autoResize(this);saveNote(this)" data-key="note-work"></textarea>
+    </div>
+  </div>
+
+  <div class="block c-rest" data-id="rest">
+    <div class="time-col"><div class="time-text">1:00<br>PM</div></div>
+    <div class="dot-col"><div class="dot"></div></div>
+    <div class="card">
+      <div class="card-top">
+        <div class="card-top-left">
+          <input type="checkbox" class="task-cb" onchange="toggleDone(this)">
+          <span class="activity-name">&#127374;&#65039; Lunch + Rest</span>
+        </div>
+        <span class="tag">2 hr</span>
+        <button class="focus-this-btn" onclick="focusThis(this)">Focus</button>
+      </div>
+      <div class="duration">1:00 PM &ndash; 3:00 PM</div>
+      <div class="tip"><strong>Added:</strong> Eat proper food. 20-min power nap around 2 PM is great for productivity.</div>
+      <div class="card-actions">
+        <button class="timer-btn" onclick="toggleTimer(this)"><span class="timer-icon">&#9654;</span> Start</button>
+        <span class="timer-display"></span>
+      </div>
+      <textarea class="notes-area" placeholder="Add notes..." oninput="autoResize(this);saveNote(this)" data-key="note-rest"></textarea>
+    </div>
+  </div>
+
+  <div class="section-label">Afternoon</div>
+
+  <div class="block c-accounts" data-id="accounts">
+    <div class="time-col"><div class="time-text">3:00<br>PM</div></div>
+    <div class="dot-col"><div class="dot"></div></div>
+    <div class="card">
+      <div class="card-top">
+        <div class="card-top-left">
+          <input type="checkbox" class="task-cb" onchange="toggleDone(this)">
+          <span class="activity-name">&#128202; Accounts</span>
+        </div>
+        <span class="tag">2 hr</span>
+        <button class="focus-this-btn" onclick="focusThis(this)">Focus</button>
+      </div>
+      <div class="duration">3:00 PM &ndash; 5:00 PM</div>
+      <div class="tip">Post-rest brain handles numbers well. Keep a notepad for quick queries.</div>
+      <div class="card-actions">
+        <button class="timer-btn" onclick="toggleTimer(this)"><span class="timer-icon">&#9654;</span> Start</button>
+        <span class="timer-display"></span>
+      </div>
+      <textarea class="notes-area" placeholder="Add notes..." oninput="autoResize(this);saveNote(this)" data-key="note-accounts"></textarea>
+    </div>
+  </div>
+
+  <div class="block c-game" data-id="game">
+    <div class="time-col"><div class="time-text">5:00<br>PM</div></div>
+    <div class="dot-col"><div class="dot"></div></div>
+    <div class="card">
+      <div class="card-top">
+        <div class="card-top-left">
+          <input type="checkbox" class="task-cb" onchange="toggleDone(this)">
+          <span class="activity-name">&#127918; Gaming</span>
+        </div>
+        <span class="tag">1.5 hr</span>
+        <button class="focus-this-btn" onclick="focusThis(this)">Focus</button>
+      </div>
+      <div class="duration">5:00 PM &ndash; 6:30 PM</div>
+      <div class="tip">Healthy reward block. Set a hard alarm &mdash; this one sneaks past its limit easily.</div>
+      <div class="card-actions">
+        <button class="timer-btn" onclick="toggleTimer(this)"><span class="timer-icon">&#9654;</span> Start</button>
+        <span class="timer-display"></span>
+      </div>
+      <textarea class="notes-area" placeholder="Add notes..." oninput="autoResize(this);saveNote(this)" data-key="note-game"></textarea>
+    </div>
+  </div>
+
+  <div class="section-label">Evening</div>
+
+  <div class="block c-exercise" data-id="exercise">
+    <div class="time-col"><div class="time-text">6:30<br>PM</div></div>
+    <div class="dot-col"><div class="dot"></div></div>
+    <div class="card">
+      <div class="card-top">
+        <div class="card-top-left">
+          <input type="checkbox" class="task-cb" onchange="toggleDone(this)">
+          <span class="activity-name">&#128170; Exercise</span>
+        </div>
+        <span class="tag">2 hr</span>
+        <button class="focus-this-btn" onclick="focusThis(this)">Focus</button>
+      </div>
+      <div class="duration">6:30 PM &ndash; 8:30 PM</div>
+      <div class="tip"><strong>Added:</strong> Pre-workout snack at 6:15. Post-workout: protein within 30 min. Your biggest physical investment.</div>
+      <div class="card-actions">
+        <button class="timer-btn" onclick="toggleTimer(this)"><span class="timer-icon">&#9654;</span> Start</button>
+        <span class="timer-display"></span>
+      </div>
+      <textarea class="notes-area" placeholder="Add notes..." oninput="autoResize(this);saveNote(this)" data-key="note-exercise"></textarea>
+    </div>
+  </div>
+
+  <div class="block c-mgmt" data-id="mgmt">
+    <div class="time-col"><div class="time-text">8:30<br>PM</div></div>
+    <div class="dot-col"><div class="dot"></div></div>
+    <div class="card">
+      <div class="card-top">
+        <div class="card-top-left">
+          <input type="checkbox" class="task-cb" onchange="toggleDone(this)">
+          <span class="activity-name">&#128193; Management</span>
+        </div>
+        <span class="tag">1.5 hr</span>
+        <button class="focus-this-btn" onclick="focusThis(this)">Focus</button>
+      </div>
+      <div class="duration">8:30 PM &ndash; 10:00 PM</div>
+      <div class="tip">Plan tomorrow here &mdash; 10 mins at the end for next day to-do saves morning confusion.</div>
+      <div class="card-actions">
+        <button class="timer-btn" onclick="toggleTimer(this)"><span class="timer-icon">&#9654;</span> Start</button>
+        <span class="timer-display"></span>
+      </div>
+      <textarea class="notes-area" placeholder="Add notes..." oninput="autoResize(this);saveNote(this)" data-key="note-mgmt"></textarea>
+    </div>
+  </div>
+
+  <div class="section-label">Night</div>
+
+  <div class="block c-fun" data-id="fun">
+    <div class="time-col"><div class="time-text">10:00<br>PM</div></div>
+    <div class="dot-col"><div class="dot"></div></div>
+    <div class="card">
+      <div class="card-top">
+        <div class="card-top-left">
+          <input type="checkbox" class="task-cb" onchange="toggleDone(this)">
+          <span class="activity-name">&#128514; Bakaiti / Chill</span>
+        </div>
+        <span class="tag">1.5 hr</span>
+        <button class="focus-this-btn" onclick="focusThis(this)">Focus</button>
+      </div>
+      <div class="duration">10:00 PM &ndash; 11:30 PM</div>
+      <div class="tip">Talk to friends, reels, do nothing &mdash; fully guilt-free. Mental health, not wasted time.</div>
+      <div class="card-actions">
+        <button class="timer-btn" onclick="toggleTimer(this)"><span class="timer-icon">&#9654;</span> Start</button>
+        <span class="timer-display"></span>
+      </div>
+      <textarea class="notes-area" placeholder="Add notes..." oninput="autoResize(this);saveNote(this)" data-key="note-fun"></textarea>
+    </div>
+  </div>
+
+  <div class="block c-stats" data-id="stats">
+    <div class="time-col"><div class="time-text">11:30<br>PM</div></div>
+    <div class="dot-col"><div class="dot"></div></div>
+    <div class="card">
+      <div class="card-top">
+        <div class="card-top-left">
+          <input type="checkbox" class="task-cb" onchange="toggleDone(this)">
+          <span class="activity-name">&#128200; Statistics</span>
+        </div>
+        <span class="tag">2.5 hr</span>
+        <button class="focus-this-btn" onclick="focusThis(this)">Focus</button>
+      </div>
+      <div class="duration">11:30 PM &ndash; 2:00 AM</div>
+      <div class="tip"><strong>Night owl mode:</strong> Brain sharp late for analytical work. Water nearby, lo-fi beats only.</div>
+      <div class="card-actions">
+        <button class="timer-btn" onclick="toggleTimer(this)"><span class="timer-icon">&#9654;</span> Start</button>
+        <span class="timer-display"></span>
+      </div>
+      <textarea class="notes-area" placeholder="Add notes..." oninput="autoResize(this);saveNote(this)" data-key="note-stats"></textarea>
+    </div>
+  </div>
+
+  <div class="block c-wind" data-id="wind">
+    <div class="time-col"><div class="time-text">2:00<br>AM</div></div>
+    <div class="dot-col"><div class="dot"></div></div>
+    <div class="card">
+      <div class="card-top">
+        <div class="card-top-left">
+          <input type="checkbox" class="task-cb" onchange="toggleDone(this)">
+          <span class="activity-name">&#128241; Scroll / Wind Down</span>
+        </div>
+        <span class="tag">1 hr</span>
+        <button class="focus-this-btn" onclick="focusThis(this)">Focus</button>
+      </div>
+      <div class="duration">2:00 AM &ndash; 3:00 AM</div>
+      <div class="tip"><strong>Added:</strong> Phone down at 2:45, dim lights. Let your brain slow so sleep quality is actually good.</div>
+      <div class="card-actions">
+        <button class="timer-btn" onclick="toggleTimer(this)"><span class="timer-icon">&#9654;</span> Start</button>
+        <span class="timer-display"></span>
+      </div>
+      <textarea class="notes-area" placeholder="Add notes..." oninput="autoResize(this);saveNote(this)" data-key="note-wind"></textarea>
+    </div>
+  </div>
+
+</div>
+
+<div class="summary">
+  <h3>My Suggestions For You</h3>
+  <ul class="advice-list">
+    <li><strong>Morning routine matters most.</strong> First 30 mins = no phone. Water + face wash + 5 min stretch. You will feel different.</li>
+    <li><strong>Pre-workout snack at 6:15 PM.</strong> Banana or peanut butter toast. Don't exercise on an empty stomach.</li>
+    <li><strong>Post-stats: write 3 things you learned.</strong> 2 mins and retention goes up massively for stats and numbers.</li>
+    <li><strong>Gaming has a soft limit problem.</strong> Set alarm before you start. Easier to stop before you're mid-game.</li>
+    <li><strong>Sunday = light version.</strong> Swap management + stats for something relaxing. Prevent burnout.</li>
+    <li><strong>Hydration:</strong> Set reminders at 12 PM, 4 PM, 8 PM, 12 AM. Very few natural cues in this schedule.</li>
+  </ul>
+</div>
+
+<footer>TOTAL ACTIVE HOURS: ~16 &middot; SLEEP TARGET: 3 AM &rarr; 11 AM (8 hrs)</footer>
+
+</div>
+<div id="toast"></div>
+
+<script>
+const QUOTES = [
+  {text:"Discipline is choosing between what you want now and what you want most.",author:"— Abraham Lincoln"},
+  {text:"You don't rise to the level of your goals. You fall to the level of your systems.",author:"— James Clear"},
+  {text:"The secret of your future is hidden in your daily routine.",author:"— Mike Murdock"},
+  {text:"Either you run the day, or the day runs you.",author:"— Jim Rohn"},
+  {text:"Small daily improvements are the key to staggering long-term results.",author:"— Unknown"},
+  {text:"Consistency is what transforms average into excellence.",author:"— Unknown"},
+  {text:"Do something today that your future self will thank you for.",author:"— Sean Patrick Flanery"},
+  {text:"Focus on being productive instead of busy.",author:"— Tim Ferriss"},
+  {text:"It's not about having time. It's about making time.",author:"— Unknown"},
+  {text:"Win the morning, win the day.",author:"— Tim Ferriss"},
+  {text:"The difference between who you are and who you want to be is what you do.",author:"— Unknown"},
+  {text:"Success is the sum of small efforts, repeated day in and day out.",author:"— Robert Collier"},
+];
+let qIdx = Math.floor(Math.random() * QUOTES.length);
+
+function renderQuote() {
+  document.getElementById('quote-text').textContent = '"' + QUOTES[qIdx].text + '"';
+  document.getElementById('quote-author').textContent = QUOTES[qIdx].author;
+}
+function nextQuote() {
+  const qt = document.getElementById('quote-text');
+  const qa = document.getElementById('quote-author');
+  qt.style.opacity = 0; qa.style.opacity = 0;
+  setTimeout(function() {
+    qIdx = (qIdx + 1) % QUOTES.length;
+    renderQuote();
+    qt.style.opacity = 1; qa.style.opacity = 1;
+  }, 250);
+}
+renderQuote();
+setInterval(nextQuote, 30000);
+
+function renderDate() {
+  var now = new Date();
+  var opts = {weekday:'long',year:'numeric',month:'long',day:'numeric'};
+  document.getElementById('live-date').textContent = now.toLocaleDateString('en-IN', opts).toUpperCase();
+}
+renderDate();
+setInterval(renderDate, 60000);
+
+function lsGet(k) { try { return localStorage.getItem(k); } catch(e) { return null; } }
+function lsSet(k,v) { try { localStorage.setItem(k,v); } catch(e) {} }
+
+var TODAY = new Date().toDateString();
+var TOTAL_TASKS = 10;
+
+function updateStats() {
+  var cbs = document.querySelectorAll('.task-cb');
+  var done = 0;
+  cbs.forEach(function(cb) { if (cb.checked) done++; });
+  var pct = Math.round((done / TOTAL_TASKS) * 100);
+  document.getElementById('score-val').textContent = pct + '%';
+  document.getElementById('done-val').textContent = done + '/' + TOTAL_TASKS;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent = pct + '% Complete';
+  var streak = parseInt(lsGet('streak') || '0');
+  document.getElementById('streak-val').textContent = streak + ' \uD83D\uDD25';
+}
+
+function toggleDone(cb) {
+  var block = cb.closest('.block');
+  if (cb.checked) {
+    block.classList.add('done');
+    showToast('Task completed \u2713');
+  } else {
+    block.classList.remove('done');
+  }
+  var id = block.dataset.id;
+  lsSet('done-' + TODAY + '-' + id, cb.checked ? '1' : '0');
+  updateStats();
+  checkAllDone();
+}
+
+function checkAllDone() {
+  var cbs = document.querySelectorAll('.task-cb');
+  var allDone = Array.from(cbs).every(function(c) { return c.checked; });
+  if (allDone) {
+    var lastDate = lsGet('streak-last');
+    var yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+    var yesterdayStr = yesterday.toDateString();
+    var streak = parseInt(lsGet('streak') || '0');
+    if (lastDate === yesterdayStr) { streak++; }
+    else if (lastDate !== TODAY) { streak = 1; }
+    lsSet('streak', streak);
+    lsSet('streak-last', TODAY);
+    document.getElementById('streak-val').textContent = streak + ' \uD83D\uDD25';
+    showToast('\uD83D\uDD25 Perfect day! Streak: ' + streak);
+  }
+}
+
+var timerState = {};
+
+function toggleTimer(btn) {
+  var block = btn.closest('.block');
+  var id = block.dataset.id;
+  var display = btn.nextElementSibling;
+
+  if (!timerState[id]) {
+    timerState[id] = {start: Date.now(), elapsed: 0, interval: null};
+  }
+  var ts = timerState[id];
+
+  if (ts.interval) {
+    clearInterval(ts.interval);
+    ts.elapsed += Date.now() - ts.start;
+    ts.interval = null;
+    btn.innerHTML = '<span class="timer-icon">\u25B6</span> Resume';
+    btn.classList.remove('running');
+    lsSet('timer-' + TODAY + '-' + id, ts.elapsed);
+  } else {
+    ts.start = Date.now();
+    btn.innerHTML = '<span class="timer-icon">\u23F8</span> Pause';
+    btn.classList.add('running');
+    display.classList.add('visible');
+    ts.interval = setInterval(function() {
+      var total = ts.elapsed + (Date.now() - ts.start);
+      display.textContent = formatTime(total);
+    }, 1000);
+  }
+}
+
+function formatTime(ms) {
+  var s = Math.floor(ms / 1000);
+  var h = Math.floor(s / 3600);
+  var m = Math.floor((s % 3600) / 60);
+  var sec = s % 60;
+  if (h > 0) return h + ':' + pad(m) + ':' + pad(sec);
+  return pad(m) + ':' + pad(sec);
+}
+function pad(n) { return String(n).padStart(2,'0'); }
+
+function autoResize(ta) {
+  ta.style.height = 'auto';
+  ta.style.height = ta.scrollHeight + 'px';
+}
+function saveNote(ta) {
+  lsSet(ta.dataset.key + '-' + TODAY, ta.value);
+}
+
+var focusMode = false;
+var focusedBlock = null;
+
+function toggleFocusMode() {
+  focusMode = !focusMode;
+  document.body.classList.toggle('focus-mode', focusMode);
+  var btn = document.querySelector('.focus-btn');
+  btn.textContent = focusMode ? '\u2299 Exit Focus' : '\u2299 Focus Mode';
+  if (!focusMode && focusedBlock) {
+    focusedBlock.classList.remove('focus-active');
+    focusedBlock = null;
+  }
+  if (focusMode && !focusedBlock) {
+    var first = document.querySelector('.block:not(.done)');
+    if (first) { first.classList.add('focus-active'); focusedBlock = first; }
+  }
+}
+
+function focusThis(btn) {
+  var block = btn.closest('.block');
+  if (!focusMode) {
+    focusMode = true;
+    document.body.classList.add('focus-mode');
+    document.querySelector('.focus-btn').textContent = '\u2299 Exit Focus';
+  }
+  if (focusedBlock) focusedBlock.classList.remove('focus-active');
+  block.classList.add('focus-active');
+  focusedBlock = block;
+  block.scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+function resetAll() {
+  if (!confirm('Reset today\'s progress? Notes and timers will be cleared.')) return;
+  document.querySelectorAll('.task-cb').forEach(function(cb) {
+    cb.checked = false;
+    cb.closest('.block').classList.remove('done');
+    lsSet('done-' + TODAY + '-' + cb.closest('.block').dataset.id, '0');
+  });
+  document.querySelectorAll('.notes-area').forEach(function(ta) {
+    ta.value = '';
+    ta.style.height = 'auto';
+    lsSet(ta.dataset.key + '-' + TODAY, '');
+  });
+  Object.keys(timerState).forEach(function(id) {
+    if (timerState[id] && timerState[id].interval) clearInterval(timerState[id].interval);
+    delete timerState[id];
+  });
+  document.querySelectorAll('.timer-btn').forEach(function(btn) {
+    btn.innerHTML = '<span class="timer-icon">\u25B6</span> Start';
+    btn.classList.remove('running');
+  });
+  document.querySelectorAll('.timer-display').forEach(function(d) {
+    d.textContent = '';
+    d.classList.remove('visible');
+  });
+  updateStats();
+  showToast('Day reset \u21BA');
+}
+
+var toastTimer;
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { t.classList.remove('show'); }, 2500);
+}
+
+function loadSavedState() {
+  document.querySelectorAll('.block').forEach(function(block) {
+    var id = block.dataset.id;
+    if (lsGet('done-' + TODAY + '-' + id) === '1') {
+      var cb = block.querySelector('.task-cb');
+      if (cb) { cb.checked = true; block.classList.add('done'); }
+    }
+  });
+  document.querySelectorAll('.notes-area').forEach(function(ta) {
+    var saved = lsGet(ta.dataset.key + '-' + TODAY);
+    if (saved) { ta.value = saved; autoResize(ta); }
+  });
+  updateStats();
+}
+
+loadSavedState();
+</script>
+</body>
+</html>
